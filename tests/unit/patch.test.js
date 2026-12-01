@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { ensureCoreDependencies, replaceExactlyOnce } from '../../src/core/patch/gradle.js'
-import { stripMarkerBlocks } from '../../src/core/patch/template.js'
+import { stripMarkerBlocks, prepareTemplate } from '../../src/core/patch/template.js'
 import { extractFeatureNames, extractPermissionNames } from '../../src/core/project.js'
 
 test('replaceExactlyOnce 命中一次时替换成功', () => {
@@ -72,5 +72,37 @@ test('清理模板时保留 SMARTPACK CORE DEPS', async () => {
     assert.doesNotMatch(text, /kotlin-stdlib/)
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('复制模板时清掉 settings.gradle 里残留的 UTS 模块', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'uni-pack-settings-'))
+  const templateDir = path.join(root, 'template')
+  const targetDir = path.join(root, 'work')
+  try {
+    await mkdir(path.join(templateDir, 'simpleDemo/src/main'), { recursive: true })
+    await writeFile(path.join(templateDir, 'build.gradle'), '// root\n')
+    await writeFile(path.join(templateDir, 'simpleDemo/build.gradle'), '// app\n')
+    await writeFile(path.join(templateDir, 'simpleDemo/src/main/AndroidManifest.xml'), '<manifest/>\n')
+    await writeFile(
+      path.join(templateDir, 'settings.gradle'),
+      [
+        "include ':simpleDemo'",
+        '',
+        '// ===== SMARTPACK UTS MODULES START =====',
+        "include ':uts-scan-plugin'",
+        "project(':uts-scan-plugin').projectDir = new File(rootDir, 'uts-scan-plugin')",
+        '// ===== SMARTPACK UTS MODULES END =====',
+        '',
+      ].join('\n'),
+    )
+
+    await prepareTemplate(templateDir, targetDir)
+
+    const text = await readFile(path.join(targetDir, 'settings.gradle'), 'utf8')
+    assert.match(text, /include ':simpleDemo'/)
+    assert.doesNotMatch(text, /uts-scan-plugin|SMARTPACK/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
   }
 })
