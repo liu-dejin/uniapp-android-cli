@@ -12,6 +12,7 @@ import { exists, readJson, readJsonc, readText } from './fsx.js'
  * @property {string[]} abiFilters
  * @property {number} minSdkVersion
  * @property {number} targetSdkVersion
+ * @property {boolean | undefined} hardwareAccelerated
  * @property {string[]} permissions
  * @property {string[]} features
  * @property {string[]} modules
@@ -198,6 +199,7 @@ export function normalizeManifest(manifest, fallbacks = {}, options = {}) {
     packageName: String(firstPresent(android.packagename, fallbacks.package) ?? ''),
     abiFilters: firstPresent(manifestAbi, fallbacks.abiFilters, ['armeabi-v7a', 'arm64-v8a']),
     minSdkVersion: Number(firstPresent(android.minSdkVersion, fallbacks.minSdkVersion, 21)),
+    hardwareAccelerated: android.hardwareAccelerated === false ? false : undefined,
     targetSdkVersion: Number(firstPresent(android.targetSdkVersion, fallbacks.targetSdkVersion, 30)),
     permissions,
     features,

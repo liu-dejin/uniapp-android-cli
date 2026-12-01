@@ -8,6 +8,7 @@ import { readText, writeText } from '../fsx.js'
  * @property {string[]} permissions
  * @property {{ name: string, required: string }[]} features
  * @property {boolean} debug
+ * @property {boolean | undefined} hardwareAccelerated
  */
 
 /**
@@ -39,6 +40,12 @@ export async function patchAndroidManifest(file, context) {
   // 不硬编码 debuggable，交给 buildType 自动决定（否则 lint 的 HardcodedDebugMode 会直接失败）
   text = text.replace(/\s*android:debuggable="[^"]*"/, '')
   text = setApplicationAttr(text, 'android:usesCleartextTraffic', 'true')
+
+  // Amlogic 等老电视平台的硬件加速 canvas 会走 video 通路：面板不显示、抓图也不稳定，
+  // 电视看板类项目应在 manifest 里声明 hardwareAccelerated: false 走软件渲染
+  if (context.hardwareAccelerated === false) {
+    text = setApplicationAttr(text, 'android:hardwareAccelerated', 'false')
+  }
 
   if (text.includes('name="dcloud_appkey"')) {
     text = text.replace(/(name="dcloud_appkey"\s*\n?\s*android:value=")[^"]*(")/, `$1${context.appKey}$2`)
