@@ -94,6 +94,8 @@ test('扫描构建产物里的 UTS 插件并生成 Android Library 模块', asyn
     assert.match(appGradle, /implementation project\(':uts-demo-sse'\)/)
     assert.match(appGradle, /UTSHooksClassArray/)
     assert.match(appGradle, /kotlin-stdlib/)
+    // UTSAndroid 依赖 XXPermissions 申请权限，漏了会导致插件在真机上一调用就 NoClassDefFoundError
+    assert.match(appGradle, /implementation 'com\.github\.getActivity:XXPermissions:18\.63'/)
 
     const rootGradle = await readFile(path.join(gradleRoot, 'build.gradle'), 'utf8')
     assert.match(rootGradle, /kotlin-gradle-plugin:2\.2\.0/)

@@ -297,6 +297,12 @@ async function patchMainBuildGradle(options) {
     `    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:${options.coroutinesVersion}"`,
     `    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:${options.coroutinesVersion}"`,
   ]
+  // utsplugin-release.aar 里的 io.dcloud.uts.UTSAndroid 用 XXPermissions 申请/校验系统权限
+  // （UTSAndroid.class 里直接引用了 com.hjq.permissions.*）。缺这个依赖时插件一调用就
+  // NoClassDefFoundError，JS 侧表现为「点了没反应」，所以必须打进主模块。
+  if (!/com\.github\.getActivity:XXPermissions/.test(text)) {
+    dependencies.push("    implementation 'com.github.getActivity:XXPermissions:18.63'")
+  }
   text = insertIntoBlock(text, 'dependencies', dependencies.join('\n'))
 
   const hooks = options.modules.map((module) => module.hooksClass).filter(Boolean)
